@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShopLite Standalone</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; padding: 0; background: #f7f7f7; }
+    header { background: #222; color: #fff; padding: 1rem 0; }
+    #navbar { display: flex; align-items: center; justify-content: space-between; max-width: 900px; margin: 0 auto; }
+    #navbar ul { list-style: none; display: flex; gap: 1rem; margin: 0; padding: 0; }
+    #navbar a { color: #fff; text-decoration: none; font-weight: bold; }
+    #navbar a:hover { text-decoration: underline; }
+    main { max-width: 900px; margin: 2rem auto; background: #fff; padding: 2rem; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+    section { margin-bottom: 2rem; }
+    .product-card { display: inline-block; width: 200px; margin: 1rem; background: #fafafa; border: 1px solid #eee; border-radius: 6px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.04); text-align: center; }
+    .product-card img { width: 100%; height: 140px; object-fit: cover; }
+    .product-card h3 { margin: 0.5rem 0; }
+    .product-card button { margin-bottom: 1rem; padding: 0.5rem 1rem; background: #222; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+    .product-card button:hover { background: #444; }
+    #cart-section table { width: 100%; border-collapse: collapse; }
+    #cart-section th, #cart-section td { padding: 0.5rem; border-bottom: 1px solid #eee; }
+    #checkout-section form { display: flex; flex-direction: column; gap: 1rem; max-width: 400px; }
+    #checkout-section input, #checkout-section textarea { padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; }
+    #checkout-section button { padding: 0.75rem; background: #222; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+    #checkout-section button:hover { background: #444; }
+  </style>
+</head>
+<body>
+  <header>
+    <nav id="navbar">
+      <h1>ShopLite</h1>
+      <ul>
+        <li><a href="#products" id="nav-products">Products</a></li>
+        <li><a href="#cart" id="nav-cart">Cart</a></li>
+        <li><a href="#checkout" id="nav-checkout">Checkout</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main>
+    <section id="products-section"></section>
+    <section id="product-details-section" style="display:none;"></section>
+    <section id="cart-section" style="display:none;"></section>
+    <section id="checkout-section" style="display:none;"></section>
+  </main>
+  <script>
+// Sample product dataset
+const products = [
+  {
+    id: 1,
+    name: "Wireless Headphones",
+    category: "Electronics",
+    price: 49.99,
+    description: "Comfortable wireless headphones with long battery life.",
+    imageUrl: "https://via.placeholder.com/150"
+  },
+  {
+    id: 2,
+    name: "Smart Watch",
+    category: "Electronics",
+    price: 89.99,
+    description: "Stylish smart watch with fitness tracking features.",
+    imageUrl: "https://via.placeholder.com/150"
+  },
+  {
+    id: 3,
+    name: "Yoga Mat",
+    category: "Fitness",
+    price: 19.99,
+    description: "Non-slip yoga mat for home workouts.",
+    imageUrl: "https://via.placeholder.com/150"
+  },
+  {
+    id: 4,
+    name: "Coffee Maker",
+    category: "Home",
+    price: 39.99,
+    description: "Automatic coffee maker for fresh brews.",
+    imageUrl: "https://via.placeholder.com/150"
+  },
+  {
+    id: 5,
+    name: "Bluetooth Speaker",
+    category: "Electronics",
+    price: 29.99,
+    description: "Portable speaker with high-quality sound.",
+    imageUrl: "https://via.placeholder.com/150"
+  },
+  {
+    id: 6,
+    name: "Running Shoes",
+    category: "Fitness",
+    price: 59.99,
+    description: "Lightweight running shoes for daily training.",
+    imageUrl: "https://via.placeholder.com/150"
+  },
+  {
+    id: 7,
+    name: "Desk Lamp",
+    category: "Home",
+    price: 24.99,
+    description: "LED desk lamp with adjustable brightness.",
+    imageUrl: "https://via.placeholder.com/150"
+  },
+  {
+    id: 8,
+    name: "Water Bottle",
+    category: "Fitness",
+    price: 12.99,
+    description: "Reusable water bottle for everyday use.",
+    imageUrl: "https://via.placeholder.com/150"
+  }
+];
+
+// Cart state
+let cart = [];
+
+// Navigation logic
+function showSection(sectionId) {
+  document.getElementById("products-section").style.display = "none";
+  document.getElementById("product-details-section").style.display = "none";
+  document.getElementById("cart-section").style.display = "none";
+  document.getElementById("checkout-section").style.display = "none";
+  document.getElementById(sectionId).style.display = "block";
+}
+
+// Render Products page
+function renderProducts() {
+  showSection("products-section");
+  const section = document.getElementById("products-section");
+  section.innerHTML = "<h2>Products</h2>";
+  section.innerHTML += '<div id="product-list">';
+  products.forEach(product => {
+    section.innerHTML += `
+      <div class="product-card">
+        <img src="${product.imageUrl}" alt="${product.name}">
+        <h3>${product.name}</h3>
+        <p>$${product.price.toFixed(2)}</p>
+        <button onclick="viewProduct(${product.id})">View Details</button>
+        <button onclick="addToCart(${product.id})">Add to Cart</button>
+      </div>
+    `;
+  });
+  section.innerHTML += '</div>';
+}
+
+// Render Product Details page
+function viewProduct(productId) {
+  showSection("product-details-section");
+  const product = products.find(p => p.id === productId);
+  const section = document.getElementById("product-details-section");
+  section.innerHTML = `
+    <h2>${product.name}</h2>
+    <img src="${product.imageUrl}" alt="${product.name}" style="width:200px;height:200px;object-fit:cover;">
+    <p><strong>Category:</strong> ${product.category}</p>
+    <p><strong>Price:</strong> $${product.price.toFixed(2)}</p>
+    <p>${product.description}</p>
+    <button onclick="addToCart(${product.id})">Add to Cart</button>
+    <button onclick="renderProducts()">Back to Products</button>
+  `;
+}
+
+// Add product to cart
+function addToCart(productId) {
+  const product = products.find(p => p.id === productId);
+  const item = cart.find(i => i.id === productId);
+  if (item) {
+    item.quantity += 1;
+  } else {
+    cart.push({ ...product, quantity: 1 });
+  }
+  alert("Added to cart!");
+}
+
+// Render Cart page
+function renderCart() {
+  showSection("cart-section");
+  const section = document.getElementById("cart-section");
+  section.innerHTML = "<h2>Shopping Cart</h2>";
+  if (cart.length === 0) {
+    section.innerHTML += "<p>Your cart is empty.</p>";
+    return;
+  }
+  section.innerHTML += '<table><tr><th>Product</th><th>Qty</th><th>Price</th><th>Remove</th></tr>';
+  cart.forEach(item => {
+    section.innerHTML += `
+      <tr>
+        <td>${item.name}</td>
+        <td><input type="number" min="1" value="${item.quantity}" onchange="updateCartQuantity(${item.id}, this.value)"></td>
+        <td>$${(item.price * item.quantity).toFixed(2)}</td>
+        <td><button onclick="removeFromCart(${item.id})">Remove</button></td>
+      </tr>
+    `;
+  });
+  const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  section.innerHTML += `</table><p><strong>Subtotal:</strong> $${subtotal.toFixed(2)}</p>`;
+  section.innerHTML += '<button onclick="renderCheckout()">Proceed to Checkout</button>';
+}
+
+// Update cart item quantity
+function updateCartQuantity(productId, qty) {
+  const item = cart.find(i => i.id === productId);
+  if (item) {
+    item.quantity = parseInt(qty);
+    if (item.quantity < 1) item.quantity = 1;
+  }
+  renderCart();
+}
+
+// Remove item from cart
+function removeFromCart(productId) {
+  cart = cart.filter(i => i.id !== productId);
+  renderCart();
+}
+
+// Render Checkout page
+function renderCheckout() {
+  showSection("checkout-section");
+  const section = document.getElementById("checkout-section");
+  section.innerHTML = `<h2>Checkout</h2>`;
+  if (cart.length === 0) {
+    section.innerHTML += "<p>Your cart is empty.</p>";
+    return;
+  }
+  section.innerHTML += `
+    <form id="checkout-form" onsubmit="submitOrder(event)">
+      <label>Name:<br><input type="text" name="name" required></label>
+      <label>Email:<br><input type="email" name="email" required></label>
+      <label>Address:<br><textarea name="address" required></textarea></label>
+      <h3>Order Summary</h3>
+      <ul>
+        ${cart.map(item => `<li>${item.name} x${item.quantity} - $${(item.price * item.quantity).toFixed(2)}</li>`).join('')}
+      </ul>
+      <p><strong>Total:</strong> $${cart.reduce((sum, item) => sum + item.price * item.quantity, 0).toFixed(2)}</p>
+      <button type="submit">Place Order</button>
+      <button type="button" onclick="renderCart()">Back to Cart</button>
+    </form>
+  `;
+}
+
+// Submit order (UI only)
+function submitOrder(event) {
+  event.preventDefault();
+  cart = [];
+  showSection("products-section");
+  alert("Order placed! Thank you.");
+  renderProducts();
+}
+
+// Navigation event listeners
+window.onload = function() {
+  renderProducts();
+  document.getElementById("nav-products").onclick = function(e) { e.preventDefault(); renderProducts(); };
+  document.getElementById("nav-cart").onclick = function(e) { e.preventDefault(); renderCart(); };
+  document.getElementById("nav-checkout").onclick = function(e) { e.preventDefault(); renderCheckout(); };
+};
+  </script>
+</body>
+</html>
